@@ -357,7 +357,7 @@ $("ownerBtn").onclick=async()=>{
   if(photoKey&&IMG[photoKey]){photo.src=IMG[photoKey];photo.alt=p.name+" 景點照片";photo.style.display="block"}
   else{photo.removeAttribute("src");photo.alt="此地點目前沒有附加照片";photo.style.display="none"}
   $j("jPlaceMap").href=googlePlaceUrl(p);$j("jPlacePano").href=googlePanoUrl(p);
-  if(cameraTarget&&path[index])cameraTarget.copy(path[index]);
+  if(cameraTarget&&path[index]){cameraTarget.copy(path[index]);cameraTarget.y+=2.5;}
   markers.forEach((m,i)=>{if(i===index)m.setZIndexOffset(1000);else m.setZIndexOffset(0)});
   if(map&&markers[index]){map.panTo([p.lat,p.lon]);markers[index].openPopup()}
  }
@@ -456,11 +456,17 @@ $("ownerBtn").onclick=async()=>{
   const spire=new THREE.Mesh(new THREE.ConeGeometry(.45,5,4),mat(0x6d929f));spire.position.y=30;tower.add(spire);tower.position.set(0,0,0);world.add(tower);
   // memorial hall and night-market gate
   box(9,5,8,-18,0,-7,0xd5c5a5);const roof=new THREE.Mesh(new THREE.ConeGeometry(7,2,4),mat(0x9b3d32));roof.rotation.y=Math.PI/4;roof.position.set(-18,6,-7);world.add(roof);
-  box(7,4,3,22,0,18,0xc5a06f);box(7,.5,3,22,4,18,0xb43e31);
+  box(7,4,3,17,0,10,0xc5a06f);box(7,.5,3,17,4,10,0xb43e31);
   // route through the miniature city
   const coords=[[-24,0,8],[-22,0,3],[-18,0,-7],[-9,0,-4],[0,0,0],[12,0,2],[17,0,10],[22,0,18]];
   path=coords.map(v=>new THREE.Vector3(...v));
   cameraTarget=new THREE.Vector3(0,5,0);
+  // Distinct miniature landmarks so selecting a stop changes the 3D viewpoint.
+  const fuhang=path[1];box(4.5,2.4,3.5,fuhang.x,0,fuhang.z,0xd8b98f);box(4.8,.35,3.8,fuhang.x,2.4,fuhang.z,0x9d4b32);box(3.4,.45,.18,fuhang.x,1.55,fuhang.z+1.82,0xf2e3c7);
+  const yk=path[3];[-2.5,0,2.5].forEach((dx,i)=>{box(1.8,2.1+(i%2)*.5,2,yk.x+dx,0,yk.z, [0xd4b58c,0xb9c5a0,0xc8a6a0][i]);box(1.9,.22,2.1,yk.x+dx,2.1+(i%2)*.5,yk.z,0x8c4e3d)});
+  const hill=new THREE.Mesh(new THREE.ConeGeometry(5,7,7),mat(0x66856a));hill.position.set(path[5].x,3,path[5].z);world.add(hill);
+  const addLandmarkLabel=(label,pos)=>{const c=document.createElement("canvas");c.width=512;c.height=128;const x=c.getContext("2d");x.fillStyle="#182b35";x.font="bold 42px sans-serif";x.fillText(label,12,78);const t=new THREE.CanvasTexture(c);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true}));sp.position.set(pos.x,8,pos.z);sp.scale.set(10,2.5,1);world.add(sp)};
+  ["集合點","阜杭豆漿","中正紀念堂","永康街","台北 101","象山步道","饒河夜市","下車點"].forEach((name,i)=>addLandmarkLabel(name,path[i]));
   const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(path),new THREE.LineDashedMaterial({color:0xff5639,dashSize:1.2,gapSize:.6,linewidth:2}));line.computeLineDistances();world.add(line);
   guide=human(-24,8,0xd64b38);people=[human(-26,10,0x325b93),human(-22,11,0x3d795e),human(-27,6,0x9b6a2e)];
   vehicle=createVehicle(0xf0b82f);
