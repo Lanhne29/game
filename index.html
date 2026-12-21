@@ -21,6 +21,21 @@
 .j3d-leg b{display:block}.j3d-leg small{color:var(--mute)}
 @media(max-width:520px){.j3d-fields{grid-template-columns:1fr}#taipei3d{height:300px}.j3d-stats{grid-template-columns:repeat(3,1fr)}.j3d-stat b{font-size:14px}}
 
+
+.place-link{display:inline;border:0;padding:0;background:none;color:var(--acc);font:inherit;font-weight:700;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.place-link:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:3px}.place-address{font-size:12px;font-weight:400;text-decoration-style:dotted}
+.j3d-map-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.j3d-map-actions a,.j3d-place-links a{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);text-decoration:none;font-size:13px}
+.j3d-map-actions a.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+#jPlaceDetail{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+#jPlacePhoto{width:100%;height:210px;object-fit:cover;border-radius:10px;background:var(--bg)}
+.j3d-place-copy h3{margin:2px 0 6px;font-size:18px}
+.j3d-place-copy p{font-size:13px;color:var(--mute);margin:4px 0 10px}
+.j3d-place-links{display:flex;gap:7px;flex-wrap:wrap}
+.j3d-place-caption{font-size:11px;color:var(--mute);margin-top:7px}
+.leaflet-popup-content button{border:0;background:var(--acc);color:white;border-radius:6px;padding:6px 9px;margin-top:6px}
+@media(max-width:520px){#jPlaceDetail{grid-template-columns:1fr}#jPlacePhoto{height:190px}}
+
 </style></head><body>
 <title>台北一日遊｜Taipei in a Day</title>
 <meta name="claude:search" content="台北一日遊行程網頁。按時間排列的景點與捷運交通，可依人數與交通方式（捷運或計程車）試算花費。訪客可送出特別需求，主人在後台回覆，訪客用查詢碼查看。像是旅遊諮詢與行程規劃小工具。">
@@ -104,7 +119,23 @@ ul.tips{margin:0;padding-left:20px}
     <div class="j3d-stat"><b id="jDuration">—</b><small>交通時間</small></div>
     <div class="j3d-stat"><b id="jCost">—</b><small>交通預估</small></div>
   </div>
+  <div class="j3d-map-actions">
+    <a class="primary" id="jGoogleRoute" href="https://www.google.com/maps" target="_blank" rel="noopener">🗺 在 Google 地圖查看完整路線</a>
+    <a id="jGoogleAll" href="https://www.google.com/maps" target="_blank" rel="noopener">📍 查看附近景點</a>
+  </div>
   <div id="routeMap"></div>
+  <div id="jPlaceDetail" aria-live="polite">
+    <img id="jPlacePhoto" alt="景點照片預覽">
+    <div class="j3d-place-copy">
+      <h3 id="jPlaceName">點選地圖上的景點</h3>
+      <p id="jPlaceDesc">點選上方行程名稱或地圖標記，可查看景點照片、3D 城市視角，以及 Google 地圖和 360° 街景。</p>
+      <div class="j3d-place-links">
+        <a id="jPlaceMap" href="https://www.google.com/maps" target="_blank" rel="noopener">在 Google 地圖開啟</a>
+        <a id="jPlacePano" href="https://www.google.com/maps" target="_blank" rel="noopener">查看 360° 街景</a>
+      </div>
+      <div class="j3d-place-caption">街景／3D 實景是否可用，取決於 Google 在該地點提供的影像覆蓋。</div>
+    </div>
+  </div>
   <div id="j3dLegs"></div>
 </section>
 
@@ -192,7 +223,7 @@ function render(){
     if(i>0){const l=L[i-1];const mm=mode==="mrt"?l.m:l.tm;
       h+=`<div class="leg">${mode==="mrt"?"🚇":"🚕"} ${l.r}｜約 ${mm} 分｜${mode==="mrt"?"每人 "+money(l.f):"整車約 "+money(l.tf)}</div>`}
     const dim=tag!=="all"&&!s.tags.includes(tag);
-    h+=`<div class="stop ${dim?"dim":""}"><div class="time">${s.t}</div><div><b>${s.e} ${s.n}</b><small>${s.d}</small><div class="tip">💡 ${s.tip}｜每人約 ${money(s.c)}</div>${s.p?`<div class="pics">${s.p.map(p=>`<img loading="lazy" src="${IMG[p[0]]}" alt="${esc(p[1])}">`).join("")}</div>`:""}</div></div>`;
+    h+=`<div class="stop ${dim?"dim":""}"><div class="time">${s.t}</div><div><b>${s.e} <button class="place-link" type="button" data-place="${i+1}">${s.n}</button></b><small><button class="place-link place-address" type="button" data-place="${i+1}">${s.d}</button></small><div class="tip">💡 ${s.tip}｜每人約 ${money(s.c)}</div>${s.p?`<div class="pics">${s.p.map(p=>`<img loading="lazy" src="${IMG[p[0]]}" alt="${esc(p[1])}" data-place-photo="${i+1}">`).join("")}</div>`:""}</div></div>`;
   });
   $("stops").innerHTML=h;
   const c=calc();
@@ -295,19 +326,41 @@ $("ownerBtn").onclick=async()=>{
 (()=>{
  const $j=id=>document.getElementById(id);
  const places=[
-  {name:"台北車站",lat:25.0478,lon:121.5170,time:"08:00",stay:10,mode:"起點"},
-  {name:"阜杭豆漿",lat:25.0441,lon:121.5263,time:"08:30",stay:60,mode:"早餐"},
-  {name:"中正紀念堂",lat:25.0347,lon:121.5219,time:"10:00",stay:70,mode:"捷運／步行"},
-  {name:"永康街",lat:25.0337,lon:121.5297,time:"12:00",stay:90,mode:"捷運／步行"},
-  {name:"台北 101",lat:25.0339,lon:121.5645,time:"14:00",stay:120,mode:"捷運／步行"},
-  {name:"象山步道",lat:25.0275,lon:121.5704,time:"16:30",stay:90,mode:"捷運／步行"},
-  {name:"饒河街夜市",lat:25.0505,lon:121.5770,time:"19:00",stay:100,mode:"捷運／步行"},
-  {name:"台北車站",lat:25.0478,lon:121.5170,time:"21:00",stay:0,mode:"終點"}
+  {name:"台北車站",lat:25.0478,lon:121.5170,time:"08:00",stay:10,mode:"接送／集合",desc:"台北交通樞紐，適合作為集合與接送地點。"},
+  {name:"阜杭豆漿",lat:25.0441,lon:121.5263,time:"08:30",stay:60,mode:"早餐",photoKey:"fuhang",desc:"台灣經典早餐店，可品嚐厚燒餅、鹹豆漿等人氣餐點。"},
+  {name:"中正紀念堂",lat:25.0347,lon:121.5219,time:"10:00",stay:70,mode:"文化景點",photoKey:"cks_hall",desc:"台北代表性地標，包含自由廣場、紀念堂與衛兵交接。"},
+  {name:"永康街",lat:25.0337,lon:121.5297,time:"12:00",stay:90,mode:"美食街區",photoKey:"xlb",desc:"以小吃、餐廳、甜點和特色商店聞名的街區。"},
+  {name:"台北 101",lat:25.0339,lon:121.5645,time:"14:00",stay:120,mode:"城市地標",photoKey:"t101",desc:"台北知名摩天大樓，可逛商場並登上觀景台。"},
+  {name:"象山步道",lat:25.0275,lon:121.5704,time:"16:30",stay:90,mode:"自然景點",photoKey:"xs_hike",desc:"可從步道觀景點欣賞台北 101 與城市天際線。"},
+  {name:"饒河街夜市",lat:25.0505,lon:121.5770,time:"19:00",stay:100,mode:"夜市美食",photoKey:"raohe1",desc:"台北人氣夜市，推薦胡椒餅、藥燉排骨等小吃。"},
+  {name:"台北車站",lat:25.0478,lon:121.5170,time:"21:00",stay:0,mode:"接送／下車",desc:"旅程結束後返回台北車站或前往指定下車地點。"}
  ];
- let map,routeLine,markers=[],renderer,scene,camera,world,vehicle,guide,people=[],transitModels=[],path=[],playing=false,progress=0,last=0,raf=0,drag=false,px=0,py=0,rotY=.55,rotX=.72,zoom=34;
+ let map,routeLine,markers=[],renderer,scene,camera,world,vehicle,guide,people=[],transitModels=[],path=[],cameraTarget=null,playing=false,progress=0,last=0,raf=0,drag=false,px=0,py=0,rotY=.55,rotX=.72,zoom=34;
  const rad=v=>v*Math.PI/180;
  const distance=(a,b)=>{const R=6371,d1=rad(b.lat-a.lat),d2=rad(b.lon-a.lon),q=Math.sin(d1/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(d2/2)**2;return 2*R*Math.asin(Math.sqrt(q))};
  const fmt=k=>k<1?(Math.round(k*1000)+" m"):(k.toFixed(1)+" km");
+ function googlePlaceUrl(p){return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.name+" Taiwan")}
+ function googlePanoUrl(p){return "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint="+p.lat+","+p.lon}
+ function updateGoogleRouteLinks(){
+  const mode=$j("jMode").value==="taxi"?"driving":"transit";
+  const origin=encodeURIComponent(places[0].name),destination=encodeURIComponent(places[places.length-1].name);
+  const waypoints=places.slice(1,-1).map(p=>encodeURIComponent(p.name)).join("%7C");
+  const url="https://www.google.com/maps/dir/?api=1&origin="+origin+"&destination="+destination+(waypoints?"&waypoints="+waypoints:"")+"&travelmode="+mode;
+  $j("jGoogleRoute").href=url;$j("jGoogleAll").href=url;
+ }
+ function selectPlace(index){
+  const p=places[index];if(!p)return;
+  const stop=S[index-1],photoKey=stop&&stop.p&&stop.p.length?stop.p[0][0]:p.photoKey;
+  $j("jPlaceName").textContent=p.name;
+  $j("jPlaceDesc").textContent=(p.desc||"")+(stop?" · "+stop.d:"");
+  const photo=$j("jPlacePhoto");
+  if(photoKey&&IMG[photoKey]){photo.src=IMG[photoKey];photo.alt=p.name+" 景點照片";photo.style.display="block"}
+  else{photo.removeAttribute("src");photo.alt="此地點目前沒有附加照片";photo.style.display="none"}
+  $j("jPlaceMap").href=googlePlaceUrl(p);$j("jPlacePano").href=googlePanoUrl(p);
+  if(cameraTarget&&path[index]){cameraTarget.copy(path[index]);cameraTarget.y+=2.5;}
+  markers.forEach((m,i)=>{if(i===index)m.setZIndexOffset(1000);else m.setZIndexOffset(0)});
+  if(map&&markers[index]){map.panTo([p.lat,p.lon]);markers[index].openPopup()}
+ }
  function setupMap(){
   if(!window.L)return;
   map=L.map("routeMap").setView([25.041,121.546],13);
@@ -319,9 +372,14 @@ $("ownerBtn").onclick=async()=>{
   markers.forEach(m=>map.removeLayer(m));markers=[];
   if(routeLine)map.removeLayer(routeLine);
   const pts=places.map(p=>[p.lat,p.lon]);
-  places.forEach((p,i)=>markers.push(L.marker([p.lat,p.lon]).addTo(map).bindPopup((i+1)+". "+p.name)));
+  places.forEach((p,i)=>{
+   const marker=L.marker([p.lat,p.lon]).addTo(map).bindPopup("<b>"+(i+1)+". "+p.name+"</b><br>"+p.mode);
+   marker.on("click",()=>selectPlace(i));
+   markers.push(marker);
+  });
   routeLine=L.polyline(pts,{color:"#df5537",weight:5,opacity:.8,dashArray:$j("jMode").value==="mrt"?"8 8":null}).addTo(map);
   map.fitBounds(routeLine.getBounds().pad(.12));
+  updateGoogleRouteLinks();
  }
  async function geocode(q){
   if(!q.trim())return null;
@@ -329,28 +387,39 @@ $("ownerBtn").onclick=async()=>{
  }
  async function buildRoute(){
   const start=await geocode($j("jPickup").value)||{name:$j("jPickup").value,lat:places[0].lat,lon:places[0].lon};
-  const end=await geocode($j("jDropoff").value)||{name:$j("jDropoff").value,lat:places[0].lat,lon:places[0].lon};
-  places[0]={...start,time:"08:00",stay:0,mode:"接送上車"};
-  places[places.length-1]={...end,time:"21:00",stay:0,mode:"接送下車"};
+  const end=await geocode($j("jDropoff").value)||{name:$j("jDropoff").value,lat:places[places.length-1].lat,lon:places[places.length-1].lon};
+  places[0]={...places[0],...start,time:"08:00",stay:0,mode:"接送上車"};
+  places[places.length-1]={...places[places.length-1],...end,time:"21:00",stay:0,mode:"接送下車"};
   drawMap();
   let km=0,mins=0,cost=0,legs=[],roadCoords=[];
   const transport=$j("jMode").value;
   for(let i=0;i<places.length-1;i++){
-   const a=places[i],b=places[i+1],d=distance(a,b);let routeKm=d;
-   let m=Math.max(5,Math.round(d/(transport==="taxi"?24:transport==="bus"?18:22)*60)+5);
+   const a=places[i],b=places[i+1],d=distance(a,b);
    let routeKm=d;
+   let m=Math.max(5,Math.round(d/(transport==="taxi"?24:transport==="bus"?18:22)*60)+5);
    if(transport==="taxi"){
-    try{const u="https://router.project-osrm.org/route/v1/driving/"+a.lon+","+a.lat+";"+b.lon+","+b.lat+"?overview=full&geometries=geojson";const r=await fetch(u);const j=await r.json();if(j.routes?.[0]){m=Math.round(j.routes[0].duration/60);routeKm=j.routes[0].distance/1000;roadCoords.push(...j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]))}}catch(e){}
+    try{
+     const u="https://router.project-osrm.org/route/v1/driving/"+a.lon+","+a.lat+";"+b.lon+","+b.lat+"?overview=full&geometries=geojson";
+     const r=await fetch(u);const j=await r.json();
+     if(j.routes&&j.routes[0]){m=Math.round(j.routes[0].duration/60);routeKm=j.routes[0].distance/1000;roadCoords.push(...j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]))}
+    }catch(e){}
    }
    km+=routeKm;mins+=m;cost+=transport==="taxi"?Math.max(85,Math.round(routeKm*25+70)):transport==="bus"?15:25;
    const modeLabel=transport==="taxi"?"🚕 計程車":transport==="bus"?"🚌 公車／步行":"🚇 捷運／步行";
    legs.push({a,b,m,km:routeKm,modeLabel});
   }
-  if(transport==="taxi"&&roadCoords.length&&map){if(routeLine)map.removeLayer(routeLine);routeLine=L.polyline(roadCoords,{color:"#df5537",weight:5,opacity:.85}).addTo(map);map.fitBounds(routeLine.getBounds().pad(.12))}\n  $j("jDistance").textContent=fmt(km);
+  if(transport==="taxi"&&roadCoords.length&&map){
+   if(routeLine)map.removeLayer(routeLine);
+   routeLine=L.polyline(roadCoords,{color:"#df5537",weight:5,opacity:.85}).addTo(map);
+   map.fitBounds(routeLine.getBounds().pad(.12));
+  }
+  $j("jDistance").textContent=fmt(km);
   $j("jDuration").textContent=Math.floor(mins/60)+" 小時 "+mins%60+" 分";
   $j("jCost").textContent="NT$ "+cost.toLocaleString("en-US");
   $j("j3dLegs").innerHTML=legs.map((l,i)=>'<div class="j3d-leg"><div>📍</div><div><b>'+(i+1)+'. '+l.a.name+' → '+l.b.name+'</b><small>'+l.modeLabel+' · 約 '+l.m+' 分鐘 · '+fmt(l.km)+'</small></div></div>').join("");
+  updateGoogleRouteLinks();
   $j("jHud").textContent="已建立 "+(places.length-2)+" 個景點 · "+transport.toUpperCase()+" · "+fmt(km);
+  selectPlace(1);
  }
  function mat(color,rough=.85){return new THREE.MeshStandardMaterial({color,roughness:rough})}
  function box(w,h,d,x,y,z,color){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));o.position.set(x,y+h/2,z);world.add(o);return o}
@@ -387,10 +456,17 @@ $("ownerBtn").onclick=async()=>{
   const spire=new THREE.Mesh(new THREE.ConeGeometry(.45,5,4),mat(0x6d929f));spire.position.y=30;tower.add(spire);tower.position.set(0,0,0);world.add(tower);
   // memorial hall and night-market gate
   box(9,5,8,-18,0,-7,0xd5c5a5);const roof=new THREE.Mesh(new THREE.ConeGeometry(7,2,4),mat(0x9b3d32));roof.rotation.y=Math.PI/4;roof.position.set(-18,6,-7);world.add(roof);
-  box(7,4,3,22,0,18,0xc5a06f);box(7,.5,3,22,4,18,0xb43e31);
+  box(7,4,3,17,0,10,0xc5a06f);box(7,.5,3,17,4,10,0xb43e31);
   // route through the miniature city
-  const coords=[[-24,0,8],[-18,0,-7],[-9,0,-4],[-3,0,-1],[0,0,0],[12,0,2],[17,0,10],[22,0,18]];
+  const coords=[[-24,0,8],[-22,0,3],[-18,0,-7],[-9,0,-4],[0,0,0],[12,0,2],[17,0,10],[22,0,18]];
   path=coords.map(v=>new THREE.Vector3(...v));
+  cameraTarget=new THREE.Vector3(0,5,0);
+  // Distinct miniature landmarks so selecting a stop changes the 3D viewpoint.
+  const fuhang=path[1];box(4.5,2.4,3.5,fuhang.x,0,fuhang.z,0xd8b98f);box(4.8,.35,3.8,fuhang.x,2.4,fuhang.z,0x9d4b32);box(3.4,.45,.18,fuhang.x,1.55,fuhang.z+1.82,0xf2e3c7);
+  const yk=path[3];[-2.5,0,2.5].forEach((dx,i)=>{box(1.8,2.1+(i%2)*.5,2,yk.x+dx,0,yk.z, [0xd4b58c,0xb9c5a0,0xc8a6a0][i]);box(1.9,.22,2.1,yk.x+dx,2.1+(i%2)*.5,yk.z,0x8c4e3d)});
+  const hill=new THREE.Mesh(new THREE.ConeGeometry(5,7,7),mat(0x66856a));hill.position.set(path[5].x,3,path[5].z);world.add(hill);
+  const addLandmarkLabel=(label,pos)=>{const c=document.createElement("canvas");c.width=512;c.height=128;const x=c.getContext("2d");x.fillStyle="#182b35";x.font="bold 42px sans-serif";x.fillText(label,12,78);const t=new THREE.CanvasTexture(c);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true}));sp.position.set(pos.x,8,pos.z);sp.scale.set(10,2.5,1);world.add(sp)};
+  ["集合點","阜杭豆漿","中正紀念堂","永康街","台北 101","象山步道","饒河夜市","下車點"].forEach((name,i)=>addLandmarkLabel(name,path[i]));
   const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(path),new THREE.LineDashedMaterial({color:0xff5639,dashSize:1.2,gapSize:.6,linewidth:2}));line.computeLineDistances();world.add(line);
   guide=human(-24,8,0xd64b38);people=[human(-26,10,0x325b93),human(-22,11,0x3d795e),human(-27,6,0x9b6a2e)];
   vehicle=createVehicle(0xf0b82f);
@@ -410,14 +486,15 @@ $("ownerBtn").onclick=async()=>{
   window.addEventListener("resize",()=>{if(!renderer)return;camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight)});
   const animate=t=>{raf=requestAnimationFrame(animate);if(playing){progress+=Math.min(.003,(t-last)*.0000004);if(progress>=1){progress=1;playing=false}$j("jHud").textContent="旅程模擬中 · "+Math.round(progress*100)+"%"}last=t;
    if(vehicle&&path.length){const q=progress*(path.length-1),idx=Math.min(path.length-2,Math.floor(q)),v=q-idx;vehicle.position.copy(path[idx]).lerp(path[idx+1],v);vehicle.position.y=.1;vehicle.rotation.y=Math.atan2(path[idx+1].x-path[idx].x,path[idx+1].z-path[idx].z)}
-   camera.position.set(Math.sin(rotY)*zoom,Math.sin(rotX)*zoom,Math.cos(rotY)*zoom);camera.lookAt(0,5,0);renderer.render(scene,camera)};
+   camera.position.set(cameraTarget.x+Math.sin(rotY)*zoom,cameraTarget.y+Math.sin(rotX)*zoom,cameraTarget.z+Math.cos(rotY)*zoom);camera.lookAt(cameraTarget);renderer.render(scene,camera)};
   animate(0);
  }
  $j("jBuild").onclick=async()=>{ $j("jBuild").disabled=true;$j("jBuild").textContent="正在規劃…";await buildRoute();$j("jBuild").disabled=false;$j("jBuild").textContent="建立我的旅程"; };
  $j("jPlay").onclick=()=>{if(!path.length)return;progress=0;playing=true;last=performance.now();$j("jHud").textContent="旅程模擬開始 · 導遊與旅客出發！"};
  $j("jPause").onclick=()=>{playing=false;$j("jHud").textContent="旅程已暫停"};
  $j("jReset").onclick=()=>{rotY=.55;rotX=.72;zoom=34;progress=0;playing=false;$j("jHud").textContent="視角已重設 · 拖曳旋轉／滾輪縮放"};
- $j("jMode").onchange=()=>drawMap();
+ $j("jMode").onchange=()=>{drawMap();buildRoute()};
+ document.getElementById("stops").addEventListener("click",e=>{const b=e.target.closest("[data-place]");if(b)selectPlace(Number(b.dataset.place))});
  $j("jDate").value=new Date().toISOString().slice(0,10);
  setupMap();init3D();buildRoute();
 })();
