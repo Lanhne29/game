@@ -1,4 +1,27 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+/* 3D journey planner */
+#journey3d{margin:22px 0 28px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;overflow:hidden}
+#journey3d h2{margin:8px 0 10px}
+.j3d-intro{color:var(--mute);font-size:13px;margin:0 0 12px}
+.j3d-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.j3d-fields label{margin:0}.j3d-fields .wide{grid-column:1/-1}
+.j3d-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.j3d-actions button{border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);padding:8px 13px;font:inherit;cursor:pointer}
+.j3d-actions button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+#taipei3d{height:390px;border-radius:14px;background:linear-gradient(#b7d5e4,#e7dfcf);overflow:hidden;position:relative}
+#taipei3d canvas{display:block;width:100%;height:100%}
+.j3d-hud{position:absolute;left:10px;top:10px;padding:7px 10px;border-radius:9px;background:#171b24cc;color:#fff;font-size:12px;pointer-events:none}
+.j3d-hint{font-size:12px;color:var(--mute);margin:8px 2px}
+#routeMap{height:310px;border-radius:14px;margin-top:12px;background:var(--bg);z-index:0}
+.j3d-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.j3d-stat{background:var(--bg);border-radius:10px;padding:9px;text-align:center}
+.j3d-stat b{display:block;font-size:17px}.j3d-stat small{color:var(--mute)}
+#j3dLegs{display:grid;gap:8px;margin-top:12px}
+.j3d-leg{display:flex;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:13px}
+.j3d-leg b{display:block}.j3d-leg small{color:var(--mute)}
+@media(max-width:520px){.j3d-fields{grid-template-columns:1fr}#taipei3d{height:300px}.j3d-stats{grid-template-columns:repeat(3,1fr)}.j3d-stat b{font-size:14px}}
+
+</style></head><body>
 <title>台北一日遊｜Taipei in a Day</title>
 <meta name="claude:search" content="台北一日遊行程網頁。按時間排列的景點與捷運交通，可依人數與交通方式（捷運或計程車）試算花費。訪客可送出特別需求，主人在後台回覆，訪客用查詢碼查看。像是旅遊諮詢與行程規劃小工具。">
 <style>
@@ -56,6 +79,34 @@ ul.tips{margin:0;padding-left:20px}
   <button class="chip on" data-m="mrt">🚇 捷運</button>
   <button class="chip" data-m="taxi">🚕 計程車</button>
 </div>
+
+
+<section id="journey3d">
+  <h2>🧭 3D 實境旅程規劃</h2>
+  <p class="j3d-intro">設定接送地點，預覽台北城市 3D 場景、景點順序與交通路線。可 360° 旋轉、縮放，也可播放完整旅程。</p>
+  <div class="j3d-fields">
+    <label>上車／接送地點<input id="jPickup" value="台北車站" placeholder="例如：台北車站、飯店名稱"></label>
+    <label>結束下車地點<input id="jDropoff" value="台北車站" placeholder="例如：台北車站"></label>
+    <label>旅遊日期<input id="jDate" type="date"></label>
+    <label>旅程交通方式<select id="jMode"><option value="mrt">捷運＋步行</option><option value="taxi">計程車</option><option value="bus">公車／步行</option></select></label>
+    <label class="wide">想調整的地方（選填）<input id="jNotes" placeholder="例如：不要爬山、想多安排購物"></label>
+  </div>
+  <div class="j3d-actions">
+    <button class="primary" id="jBuild">建立我的旅程</button>
+    <button id="jPlay">▶ 開始我的旅程</button>
+    <button id="jPause">Ⅱ 暫停</button>
+    <button id="jReset">↺ 重設視角</button>
+  </div>
+  <div id="taipei3d"><div class="j3d-hud" id="jHud">台北城市 3D 導覽 · 拖曳旋轉／滾輪縮放</div></div>
+  <div class="j3d-hint">拖曳畫面可 360° 旋轉，滾輪或雙指可縮放。3D 城市為互動示意模型；下方地圖顯示實際地點位置。計程車路線會嘗試連接道路路徑，捷運與公車時間為行程估算，請以當日營運資訊為準。</div>
+  <div class="j3d-stats">
+    <div class="j3d-stat"><b id="jDistance">—</b><small>路線距離</small></div>
+    <div class="j3d-stat"><b id="jDuration">—</b><small>交通時間</small></div>
+    <div class="j3d-stat"><b id="jCost">—</b><small>交通預估</small></div>
+  </div>
+  <div id="routeMap"></div>
+  <div id="j3dLegs"></div>
+</section>
 
 <h2>② 一日行程</h2>
 <div class="row" id="tags"></div>
@@ -234,5 +285,142 @@ $("ownerBtn").onclick=async()=>{
 };
 </script>
 
+
+
+<!-- Map + 3D libraries -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+ const $j=id=>document.getElementById(id);
+ const places=[
+  {name:"台北車站",lat:25.0478,lon:121.5170,time:"08:00",stay:10,mode:"起點"},
+  {name:"阜杭豆漿",lat:25.0441,lon:121.5263,time:"08:30",stay:60,mode:"早餐"},
+  {name:"中正紀念堂",lat:25.0347,lon:121.5219,time:"10:00",stay:70,mode:"捷運／步行"},
+  {name:"永康街",lat:25.0337,lon:121.5297,time:"12:00",stay:90,mode:"捷運／步行"},
+  {name:"台北 101",lat:25.0339,lon:121.5645,time:"14:00",stay:120,mode:"捷運／步行"},
+  {name:"象山步道",lat:25.0275,lon:121.5704,time:"16:30",stay:90,mode:"捷運／步行"},
+  {name:"饒河街夜市",lat:25.0505,lon:121.5770,time:"19:00",stay:100,mode:"捷運／步行"},
+  {name:"台北車站",lat:25.0478,lon:121.5170,time:"21:00",stay:0,mode:"終點"}
+ ];
+ let map,routeLine,markers=[],renderer,scene,camera,world,vehicle,guide,people=[],transitModels=[],path=[],playing=false,progress=0,last=0,raf=0,drag=false,px=0,py=0,rotY=.55,rotX=.72,zoom=34;
+ const rad=v=>v*Math.PI/180;
+ const distance=(a,b)=>{const R=6371,d1=rad(b.lat-a.lat),d2=rad(b.lon-a.lon),q=Math.sin(d1/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(d2/2)**2;return 2*R*Math.asin(Math.sqrt(q))};
+ const fmt=k=>k<1?(Math.round(k*1000)+" m"):(k.toFixed(1)+" km");
+ function setupMap(){
+  if(!window.L)return;
+  map=L.map("routeMap").setView([25.041,121.546],13);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
+  drawMap();
+ }
+ function drawMap(){
+  if(!map)return;
+  markers.forEach(m=>map.removeLayer(m));markers=[];
+  if(routeLine)map.removeLayer(routeLine);
+  const pts=places.map(p=>[p.lat,p.lon]);
+  places.forEach((p,i)=>markers.push(L.marker([p.lat,p.lon]).addTo(map).bindPopup((i+1)+". "+p.name)));
+  routeLine=L.polyline(pts,{color:"#df5537",weight:5,opacity:.8,dashArray:$j("jMode").value==="mrt"?"8 8":null}).addTo(map);
+  map.fitBounds(routeLine.getBounds().pad(.12));
+ }
+ async function geocode(q){
+  if(!q.trim())return null;
+  try{const u="https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tw&q="+encodeURIComponent(q+" 台灣");const r=await fetch(u);const d=await r.json();return d[0]?{name:q,lat:+d[0].lat,lon:+d[0].lon}:null}catch(e){return null}
+ }
+ async function buildRoute(){
+  const start=await geocode($j("jPickup").value)||{name:$j("jPickup").value,lat:places[0].lat,lon:places[0].lon};
+  const end=await geocode($j("jDropoff").value)||{name:$j("jDropoff").value,lat:places[0].lat,lon:places[0].lon};
+  places[0]={...start,time:"08:00",stay:0,mode:"接送上車"};
+  places[places.length-1]={...end,time:"21:00",stay:0,mode:"接送下車"};
+  drawMap();
+  let km=0,mins=0,cost=0,legs=[],roadCoords=[];
+  const transport=$j("jMode").value;
+  for(let i=0;i<places.length-1;i++){
+   const a=places[i],b=places[i+1],d=distance(a,b);let routeKm=d;
+   let m=Math.max(5,Math.round(d/(transport==="taxi"?24:transport==="bus"?18:22)*60)+5);
+   let routeKm=d;
+   if(transport==="taxi"){
+    try{const u="https://router.project-osrm.org/route/v1/driving/"+a.lon+","+a.lat+";"+b.lon+","+b.lat+"?overview=full&geometries=geojson";const r=await fetch(u);const j=await r.json();if(j.routes?.[0]){m=Math.round(j.routes[0].duration/60);routeKm=j.routes[0].distance/1000;roadCoords.push(...j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]))}}catch(e){}
+   }
+   km+=routeKm;mins+=m;cost+=transport==="taxi"?Math.max(85,Math.round(routeKm*25+70)):transport==="bus"?15:25;
+   const modeLabel=transport==="taxi"?"🚕 計程車":transport==="bus"?"🚌 公車／步行":"🚇 捷運／步行";
+   legs.push({a,b,m,km:routeKm,modeLabel});
+  }
+  if(transport==="taxi"&&roadCoords.length&&map){if(routeLine)map.removeLayer(routeLine);routeLine=L.polyline(roadCoords,{color:"#df5537",weight:5,opacity:.85}).addTo(map);map.fitBounds(routeLine.getBounds().pad(.12))}\n  $j("jDistance").textContent=fmt(km);
+  $j("jDuration").textContent=Math.floor(mins/60)+" 小時 "+mins%60+" 分";
+  $j("jCost").textContent="NT$ "+cost.toLocaleString("en-US");
+  $j("j3dLegs").innerHTML=legs.map((l,i)=>'<div class="j3d-leg"><div>📍</div><div><b>'+(i+1)+'. '+l.a.name+' → '+l.b.name+'</b><small>'+l.modeLabel+' · 約 '+l.m+' 分鐘 · '+fmt(l.km)+'</small></div></div>').join("");
+  $j("jHud").textContent="已建立 "+(places.length-2)+" 個景點 · "+transport.toUpperCase()+" · "+fmt(km);
+ }
+ function mat(color,rough=.85){return new THREE.MeshStandardMaterial({color,roughness:rough})}
+ function box(w,h,d,x,y,z,color){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));o.position.set(x,y+h/2,z);world.add(o);return o}
+ function human(x,z,shirt=0x315b88){
+  const g=new THREE.Group(),body=new THREE.Mesh(new THREE.CylinderGeometry(.22,.25,.75,12),mat(shirt));body.position.y=.75;g.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.19,14,12),mat(0xe3b997));head.position.y=1.32;g.add(head);
+  const legs=mat(0x30343b);[-.12,.12].forEach(dx=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.13,.48,.15),legs);l.position.set(dx,.24,0);g.add(l)});
+  g.position.set(x,0,z);world.add(g);return g;
+ }
+ function createVehicle(color){
+  const g=new THREE.Group();const base=new THREE.Mesh(new THREE.BoxGeometry(1.5,.55,2.5),mat(color));base.position.y=.55;g.add(base);
+  const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.3,.62,1.35),mat(0xc5dce6,.35));cabin.position.set(0,1.08,-.05);g.add(cabin);
+  const wheel=mat(0x202020);[-.58,.58].forEach(x=>[-.8,.8].forEach(z=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.13,16),wheel);w.rotation.z=Math.PI/2;w.position.set(x,.25,z);g.add(w)}));
+  world.add(g);return g;
+ }
+ function init3D(){
+  if(!window.THREE)return;
+  const host=$j("taipei3d");scene=new THREE.Scene();scene.background=new THREE.Color(0xb8d4e3);scene.fog=new THREE.Fog(0xb8d4e3,45,100);
+  camera=new THREE.PerspectiveCamera(45,host.clientWidth/host.clientHeight,.1,250);camera.position.set(26,26,30);
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(host.clientWidth,host.clientHeight);renderer.shadowMap.enabled=true;host.appendChild(renderer.domElement);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x66705f,2));const sun=new THREE.DirectionalLight(0xfff0d6,2.1);sun.position.set(-20,35,25);sun.castShadow=true;scene.add(sun);
+  world=new THREE.Group();scene.add(world);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),mat(0xb5b9a7));ground.rotation.x=-Math.PI/2;ground.position.y=-.08;world.add(ground);
+  // Street grid and dense Taipei blocks
+  for(let k=-42;k<=42;k+=8){box(1,.025,90,k,.01,0,0x777c7d);box(90,.025,1,0,.012,k,0x777c7d)}
+  for(let x=-38;x<=38;x+=8)for(let z=-38;z<=38;z+=8){
+   if(Math.abs(x)<9&&Math.abs(z)<9)continue;
+   const h=2+Math.random()*7,w=3+Math.random()*2,d=3+Math.random()*2;
+   box(w,h,d,x+Math.random()*1.5-1,0,z+Math.random()*1.5-1,0x9babb1+Math.floor(Math.random()*0x202020));
+  }
+  // landmark skyline; 101 is the visual anchor
+  box(5,3,5,0,0,-2,0x8a969a);
+  const tower=new THREE.Group();for(let i=0;i<8;i++){const w=4.4-i*.42,h=3.4;const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),mat(i%2?0x5e8c9b:0x79a6b3,.45));b.position.y=2+i*3.3;tower.add(b)}
+  const spire=new THREE.Mesh(new THREE.ConeGeometry(.45,5,4),mat(0x6d929f));spire.position.y=30;tower.add(spire);tower.position.set(0,0,0);world.add(tower);
+  // memorial hall and night-market gate
+  box(9,5,8,-18,0,-7,0xd5c5a5);const roof=new THREE.Mesh(new THREE.ConeGeometry(7,2,4),mat(0x9b3d32));roof.rotation.y=Math.PI/4;roof.position.set(-18,6,-7);world.add(roof);
+  box(7,4,3,22,0,18,0xc5a06f);box(7,.5,3,22,4,18,0xb43e31);
+  // route through the miniature city
+  const coords=[[-24,0,8],[-18,0,-7],[-9,0,-4],[-3,0,-1],[0,0,0],[12,0,2],[17,0,10],[22,0,18]];
+  path=coords.map(v=>new THREE.Vector3(...v));
+  const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(path),new THREE.LineDashedMaterial({color:0xff5639,dashSize:1.2,gapSize:.6,linewidth:2}));line.computeLineDistances();world.add(line);
+  guide=human(-24,8,0xd64b38);people=[human(-26,10,0x325b93),human(-22,11,0x3d795e),human(-27,6,0x9b6a2e)];
+  vehicle=createVehicle(0xf0b82f);
+  // Taiwan-style city bus and MRT train models, parked along the miniature road/rail corridor
+  const bus=createVehicle(0xe7e7e7);bus.scale.set(1.12,1,1.55);bus.position.set(13,0,-13);bus.rotation.y=Math.PI/2;
+  const train=new THREE.Group();const trainBody=new THREE.Mesh(new THREE.BoxGeometry(2.5,1.25,7.5),mat(0xe6e8e9,.4));trainBody.position.y=.95;train.add(trainBody);
+  const trainStripe=new THREE.Mesh(new THREE.BoxGeometry(2.53,.2,7.52),mat(0x168c9b));trainStripe.position.y=.72;train.add(trainStripe);
+  for(let z=-2.7;z<=2.7;z+=1.8){const win=new THREE.Mesh(new THREE.BoxGeometry(2.54,.55,1.25),mat(0x4d7584,.25));win.position.set(0,1.12,z);train.add(win)}
+  train.position.set(-13,.1,13);train.rotation.y=Math.PI/2;world.add(train);
+  transitModels=[bus,train];
+  // numbered destination markers on the 3D route
+  path.forEach((p,i)=>{const pin=new THREE.Mesh(new THREE.SphereGeometry(.42,14,12),mat(i===0?0x2c9a68:0xe85a3a));pin.position.set(p.x,.55,p.z);world.add(pin)});
+  const labelCanvas=document.createElement("canvas");labelCanvas.width=512;labelCanvas.height=128;const ctx=labelCanvas.getContext("2d");ctx.fillStyle="#183344";ctx.font="bold 48px sans-serif";ctx.fillText("TAIPEI 101",18,78);const tex=new THREE.CanvasTexture(labelCanvas);const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true}));spr.position.set(0,34,0);spr.scale.set(12,3,1);world.add(spr);
+  host.addEventListener("pointerdown",e=>{drag=true;px=e.clientX;py=e.clientY;host.setPointerCapture(e.pointerId)});
+  host.addEventListener("pointerup",()=>drag=false);host.addEventListener("pointermove",e=>{if(!drag)return;rotY+=(e.clientX-px)*.008;rotX=Math.max(.2,Math.min(1.35,rotX+(e.clientY-py)*.006));px=e.clientX;py=e.clientY});
+  host.addEventListener("wheel",e=>{zoom=Math.max(18,Math.min(60,zoom+e.deltaY*.025));e.preventDefault()},{passive:false});
+  window.addEventListener("resize",()=>{if(!renderer)return;camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight)});
+  const animate=t=>{raf=requestAnimationFrame(animate);if(playing){progress+=Math.min(.003,(t-last)*.0000004);if(progress>=1){progress=1;playing=false}$j("jHud").textContent="旅程模擬中 · "+Math.round(progress*100)+"%"}last=t;
+   if(vehicle&&path.length){const q=progress*(path.length-1),idx=Math.min(path.length-2,Math.floor(q)),v=q-idx;vehicle.position.copy(path[idx]).lerp(path[idx+1],v);vehicle.position.y=.1;vehicle.rotation.y=Math.atan2(path[idx+1].x-path[idx].x,path[idx+1].z-path[idx].z)}
+   camera.position.set(Math.sin(rotY)*zoom,Math.sin(rotX)*zoom,Math.cos(rotY)*zoom);camera.lookAt(0,5,0);renderer.render(scene,camera)};
+  animate(0);
+ }
+ $j("jBuild").onclick=async()=>{ $j("jBuild").disabled=true;$j("jBuild").textContent="正在規劃…";await buildRoute();$j("jBuild").disabled=false;$j("jBuild").textContent="建立我的旅程"; };
+ $j("jPlay").onclick=()=>{if(!path.length)return;progress=0;playing=true;last=performance.now();$j("jHud").textContent="旅程模擬開始 · 導遊與旅客出發！"};
+ $j("jPause").onclick=()=>{playing=false;$j("jHud").textContent="旅程已暫停"};
+ $j("jReset").onclick=()=>{rotY=.55;rotX=.72;zoom=34;progress=0;playing=false;$j("jHud").textContent="視角已重設 · 拖曳旋轉／滾輪縮放"};
+ $j("jMode").onchange=()=>drawMap();
+ $j("jDate").value=new Date().toISOString().slice(0,10);
+ setupMap();init3D();buildRoute();
+})();
+</script>
 
 </body></html>
