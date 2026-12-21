@@ -23,7 +23,7 @@
 
 
 .place-link{display:inline;border:0;padding:0;background:none;color:var(--acc);font:inherit;font-weight:700;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.place-link:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:3px}
+.place-link:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:3px}.place-address{font-size:12px;font-weight:400;text-decoration-style:dotted}
 .j3d-map-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .j3d-map-actions a,.j3d-place-links a{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);text-decoration:none;font-size:13px}
 .j3d-map-actions a.primary{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -223,7 +223,7 @@ function render(){
     if(i>0){const l=L[i-1];const mm=mode==="mrt"?l.m:l.tm;
       h+=`<div class="leg">${mode==="mrt"?"🚇":"🚕"} ${l.r}｜約 ${mm} 分｜${mode==="mrt"?"每人 "+money(l.f):"整車約 "+money(l.tf)}</div>`}
     const dim=tag!=="all"&&!s.tags.includes(tag);
-    h+=`<div class="stop ${dim?"dim":""}"><div class="time">${s.t}</div><div><b>${s.e} <button class="place-link" type="button" data-place="${i+1}">${s.n}</button></b><small>${s.d}</small><div class="tip">💡 ${s.tip}｜每人約 ${money(s.c)}</div>${s.p?`<div class="pics">${s.p.map(p=>`<img loading="lazy" src="${IMG[p[0]]}" alt="${esc(p[1])}" data-place-photo="${i+1}">`).join("")}</div>`:""}</div></div>`;
+    h+=`<div class="stop ${dim?"dim":""}"><div class="time">${s.t}</div><div><b>${s.e} <button class="place-link" type="button" data-place="${i+1}">${s.n}</button></b><small><button class="place-link place-address" type="button" data-place="${i+1}">${s.d}</button></small><div class="tip">💡 ${s.tip}｜每人約 ${money(s.c)}</div>${s.p?`<div class="pics">${s.p.map(p=>`<img loading="lazy" src="${IMG[p[0]]}" alt="${esc(p[1])}" data-place-photo="${i+1}">`).join("")}</div>`:""}</div></div>`;
   });
   $("stops").innerHTML=h;
   const c=calc();
