@@ -333,20 +333,20 @@ $("ownerBtn").onclick=async()=>{
   places[0]={...start,time:"08:00",stay:0,mode:"接送上車"};
   places[places.length-1]={...end,time:"21:00",stay:0,mode:"接送下車"};
   drawMap();
-  let km=0,mins=0,cost=0,legs=[];
+  let km=0,mins=0,cost=0,legs=[],roadCoords=[];
   const transport=$j("jMode").value;
   for(let i=0;i<places.length-1;i++){
-   const a=places[i],b=places[i+1],d=distance(a,b);km+=d;
+   const a=places[i],b=places[i+1],d=distance(a,b);let routeKm=d;
    let m=Math.max(5,Math.round(d/(transport==="taxi"?24:transport==="bus"?18:22)*60)+5);
    let routeKm=d;
    if(transport==="taxi"){
-    try{const u="https://router.project-osrm.org/route/v1/driving/"+a.lon+","+a.lat+";"+b.lon+","+b.lat+"?overview=false";const r=await fetch(u);const j=await r.json();if(j.routes?.[0]){m=Math.round(j.routes[0].duration/60);routeKm=j.routes[0].distance/1000}}catch(e){}
+    try{const u="https://router.project-osrm.org/route/v1/driving/"+a.lon+","+a.lat+";"+b.lon+","+b.lat+"?overview=full&geometries=geojson";const r=await fetch(u);const j=await r.json();if(j.routes?.[0]){m=Math.round(j.routes[0].duration/60);routeKm=j.routes[0].distance/1000;roadCoords.push(...j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]))}}catch(e){}
    }
-   mins+=m;cost+=transport==="taxi"?Math.max(85,Math.round(routeKm*25+70)):transport==="bus"?15:25;
+   km+=routeKm;mins+=m;cost+=transport==="taxi"?Math.max(85,Math.round(routeKm*25+70)):transport==="bus"?15:25;
    const modeLabel=transport==="taxi"?"🚕 計程車":transport==="bus"?"🚌 公車／步行":"🚇 捷運／步行";
    legs.push({a,b,m,km:routeKm,modeLabel});
   }
-  $j("jDistance").textContent=fmt(km);
+  if(transport==="taxi"&&roadCoords.length&&map){if(routeLine)map.removeLayer(routeLine);routeLine=L.polyline(roadCoords,{color:"#df5537",weight:5,opacity:.85}).addTo(map);map.fitBounds(routeLine.getBounds().pad(.12))}\n  $j("jDistance").textContent=fmt(km);
   $j("jDuration").textContent=Math.floor(mins/60)+" 小時 "+mins%60+" 分";
   $j("jCost").textContent="NT$ "+cost.toLocaleString("en-US");
   $j("j3dLegs").innerHTML=legs.map((l,i)=>'<div class="j3d-leg"><div>📍</div><div><b>'+(i+1)+'. '+l.a.name+' → '+l.b.name+'</b><small>'+l.modeLabel+' · 約 '+l.m+' 分鐘 · '+fmt(l.km)+'</small></div></div>').join("");
@@ -379,7 +379,7 @@ $("ownerBtn").onclick=async()=>{
   for(let x=-38;x<=38;x+=8)for(let z=-38;z<=38;z+=8){
    if(Math.abs(x)<9&&Math.abs(z)<9)continue;
    const h=2+Math.random()*7,w=3+Math.random()*2,d=3+Math.random()*2;
-   box(w,h,d,x+Math.random()*1.5-1,z+Math.random()*1.5-1,0x9babb1+Math.floor(Math.random()*0x202020));
+   box(w,h,d,x+Math.random()*1.5-1,0,z+Math.random()*1.5-1,0x9babb1+Math.floor(Math.random()*0x202020));
   }
   // landmark skyline; 101 is the visual anchor
   box(5,3,5,0,0,-2,0x8a969a);
