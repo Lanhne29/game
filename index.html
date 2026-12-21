@@ -464,10 +464,31 @@ $("ownerBtn").onclick=async()=>{
   const coords=[[-24,0,8],[-22,0,3],[-18,0,-7],[-9,0,-4],[0,0,0],[12,0,2],[17,0,10],[22,0,18]];
   path=coords.map(v=>new THREE.Vector3(...v));
   cameraTarget=new THREE.Vector3(0,5,0);
-  // Distinct miniature landmarks so selecting a stop changes the 3D viewpoint.
-  const fuhang=path[1];box(4.5,2.4,3.5,fuhang.x,0,fuhang.z,0xd8b98f);box(4.8,.35,3.8,fuhang.x,2.4,fuhang.z,0x9d4b32);box(3.4,.45,.18,fuhang.x,1.55,fuhang.z+1.82,0xf2e3c7);
-  const yk=path[3];[-2.5,0,2.5].forEach((dx,i)=>{box(1.8,2.1+(i%2)*.5,2,yk.x+dx,0,yk.z, [0xd4b58c,0xb9c5a0,0xc8a6a0][i]);box(1.9,.22,2.1,yk.x+dx,2.1+(i%2)*.5,yk.z,0x8c4e3d)});
-  const hill=new THREE.Mesh(new THREE.ConeGeometry(5,7,7),mat(0x66856a));hill.position.set(path[5].x,3,path[5].z);world.add(hill);
+  // Seven recognizable illustrative 3D landmark models, placed at their route stops.
+  function part(parent,w,h,d,x,y,z,color){
+   const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,.72));o.position.set(x,y+h/2,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;
+  }
+  function roof(parent,w,h,d,x,y,z,color){
+   const o=new THREE.Mesh(new THREE.ConeGeometry(w*.72,h,4),mat(color,.68));o.rotation.y=Math.PI/4;o.scale.z=d/(w*1.44);o.position.set(x,y+h/2,z);parent.add(o);return o;
+  }
+  function sphere(parent,r,x,y,z,color){const o=new THREE.Mesh(new THREE.SphereGeometry(r,14,12),mat(color));o.position.set(x,y,z);parent.add(o);return o}
+  function landmark(i){const g=new THREE.Group();g.position.set(path[i].x,0,path[i].z);world.add(g);return g}
+  // Taipei Main Station: broad station hall, central clock and roof.
+  {const g=landmark(0);part(g,8,2.6,6,0,0,0,0xd8d4c8);part(g,3.1,2.2,3.1,0,2.6,0,0xb9b4a8);roof(g,4.3,1.5,4.3,0,4.8,0,0x665d50);part(g,1.15,.85,.12,0,3.55,3.08,0xefe6d3);sphere(g,.42,0,4.0,3.2,0x6b8c9a);}
+  // Fuhang Soy Milk: compact breakfast storefront, red fascia and counter.
+  {const g=landmark(1);part(g,5,2.6,3.5,0,0,0,0xd8b98f);part(g,5.2,.55,.22,0,2.45,1.82,0x9d3f2d);part(g,3.8,.72,.16,0,1.15,1.86,0xf2e3c7);part(g,.8,.8,.45,-1.3,0,2.0,0xb77a43);part(g,.8,.8,.45,1.3,0,2.0,0xb77a43);sphere(g,.18,0,3.25,1.7,0xffffff);}
+  // Chiang Kai-shek Memorial Hall: white base, blue tiered roof and stairs.
+  {const g=landmark(2);part(g,9,2.1,7,-0,0,0,0xe7e4dc);part(g,5.3,4.5,4.6,0,2.1,-.2,0xf4f1e8);roof(g,6.6,2.2,6.6,0,6.6,-.2,0x24558b);part(g,4.8,.35,1.5,0,0,4.0,0xd1c9b9);part(g,3.8,.35,1.2,0,.35,4.5,0xd1c9b9);}
+  // Yongkang Street: small colorful shopfronts with awnings and trees.
+  {const g=landmark(3);[-3,0,3].forEach((x,i)=>{part(g,2.1,2.5,2.2,x,0,0,[0xd4b58c,0xb9c5a0,0xc8a6a0][i]);part(g,2.2,.35,2.35,x,2.45,0,[0x9d4938,0x668b75,0x647d9c][i]);part(g,1.35,.8,.12,x,1.0,1.15,0xf5e8d5)});[-4.3,4.3].forEach(x=>{const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,1.5,8),mat(0x76543b));trunk.position.set(x,.75,-.5);g.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.0,12,10),mat(0x4e8057));crown.position.set(x,2,-.5);g.add(crown)});}
+  // Taipei 101: stacked pagoda-inspired tiers and a spire.
+  {const g=landmark(4);for(let n=0;n<8;n++){const w=4.3-n*.34,h=2.25;part(g,w,h,w,0,n*2.25,0,n%2?0x78a9b6:0x4f8191);part(g,w+.45,.22,w+.45,0,n*2.25+h,0,0x9bc1c8)}const sp=new THREE.Mesh(new THREE.ConeGeometry(.28,4.5,6),mat(0x6d929f));sp.position.y=20;g.add(sp);part(g,6,1.2,5,0,0,0,0xb5a78f);}
+  // Elephant Mountain: green hill, winding stair trail and viewing deck.
+  {const g=landmark(5);const hill=new THREE.Mesh(new THREE.ConeGeometry(6,8,8),mat(0x66856a));hill.position.set(0,4,0);g.add(hill);for(let n=0;n<7;n++)part(g,1.7,.18,.65,((n%2)*.45)-.2,1+n*.75,2.3-n*.55,0xcbbda5);part(g,3,.3,1.8,0,5.1,-1.5,0x8a9b83); }
+  // Raohe Night Market: decorated entrance arch, red lanterns and food stalls.
+  {const g=landmark(6);part(g,8,.65,.8,0,5.1,0,0xb3312b);part(g,.75,5,.8,-3.6,0,0,0xb3312b);part(g,.75,5,.8,3.6,0,0,0xb3312b);part(g,5.8,.3,.3,0,4.4,.45,0xe9c66a);[-2.3,0,2.3].forEach(x=>{sphere(g,.34,x,3.5,1.2,0xc83c32);part(g,1.5,1.7,1.4,x,0,-2.1,0xd2a66d);part(g,1.6,.2,1.5,x,1.7,-2.1,0x9b4133)});}
+  // End stop reuses the station building as the return point.
+  {const g=landmark(7);part(g,8,2.6,6,0,0,0,0xd8d4c8);part(g,3.1,2.2,3.1,0,2.6,0,0xb9b4a8);roof(g,4.3,1.5,4.3,0,4.8,0,0x665d50);}
   const addLandmarkLabel=(label,pos)=>{const c=document.createElement("canvas");c.width=512;c.height=128;const x=c.getContext("2d");x.fillStyle="#182b35";x.font="bold 42px sans-serif";x.fillText(label,12,78);const t=new THREE.CanvasTexture(c);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true}));sp.position.set(pos.x,8,pos.z);sp.scale.set(10,2.5,1);world.add(sp)};
   ["集合點","阜杭豆漿","中正紀念堂","永康街","台北 101","象山步道","饒河夜市","下車點"].forEach((name,i)=>addLandmarkLabel(name,path[i]));
   const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(path),new THREE.LineDashedMaterial({color:0xff5639,dashSize:1.2,gapSize:.6,linewidth:2}));line.computeLineDistances();world.add(line);
