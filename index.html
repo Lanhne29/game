@@ -304,7 +304,7 @@ $("ownerBtn").onclick=async()=>{
   {name:"饒河街夜市",lat:25.0505,lon:121.5770,time:"19:00",stay:100,mode:"捷運／步行"},
   {name:"台北車站",lat:25.0478,lon:121.5170,time:"21:00",stay:0,mode:"終點"}
  ];
- let map,routeLine,markers=[],renderer,scene,camera,world,vehicle,guide,people=[],path=[],playing=false,progress=0,last=0,raf=0,drag=false,px=0,py=0,rotY=.55,rotX=.72,zoom=34;
+ let map,routeLine,markers=[],renderer,scene,camera,world,vehicle,guide,people=[],transitModels=[],path=[],playing=false,progress=0,last=0,raf=0,drag=false,px=0,py=0,rotY=.55,rotX=.72,zoom=34;
  const rad=v=>v*Math.PI/180;
  const distance=(a,b)=>{const R=6371,d1=rad(b.lat-a.lat),d2=rad(b.lon-a.lon),q=Math.sin(d1/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(d2/2)**2;return 2*R*Math.asin(Math.sqrt(q))};
  const fmt=k=>k<1?(Math.round(k*1000)+" m"):(k.toFixed(1)+" km");
@@ -355,7 +355,7 @@ $("ownerBtn").onclick=async()=>{
  function mat(color,rough=.85){return new THREE.MeshStandardMaterial({color,roughness:rough})}
  function box(w,h,d,x,y,z,color){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));o.position.set(x,y+h/2,z);world.add(o);return o}
  function human(x,z,shirt=0x315b88){
-  const g=new THREE.Group(),body=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.62,4,8),mat(shirt));body.position.y=.75;g.add(body);
+  const g=new THREE.Group(),body=new THREE.Mesh(new THREE.CylinderGeometry(.22,.25,.75,12),mat(shirt));body.position.y=.75;g.add(body);
   const head=new THREE.Mesh(new THREE.SphereGeometry(.19,14,12),mat(0xe3b997));head.position.y=1.32;g.add(head);
   const legs=mat(0x30343b);[-.12,.12].forEach(dx=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.13,.48,.15),legs);l.position.set(dx,.24,0);g.add(l)});
   g.position.set(x,0,z);world.add(g);return g;
@@ -394,6 +394,15 @@ $("ownerBtn").onclick=async()=>{
   const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(path),new THREE.LineDashedMaterial({color:0xff5639,dashSize:1.2,gapSize:.6,linewidth:2}));line.computeLineDistances();world.add(line);
   guide=human(-24,8,0xd64b38);people=[human(-26,10,0x325b93),human(-22,11,0x3d795e),human(-27,6,0x9b6a2e)];
   vehicle=createVehicle(0xf0b82f);
+  // Taiwan-style city bus and MRT train models, parked along the miniature road/rail corridor
+  const bus=createVehicle(0xe7e7e7);bus.scale.set(1.12,1,1.55);bus.position.set(13,0,-13);bus.rotation.y=Math.PI/2;
+  const train=new THREE.Group();const trainBody=new THREE.Mesh(new THREE.BoxGeometry(2.5,1.25,7.5),mat(0xe6e8e9,.4));trainBody.position.y=.95;train.add(trainBody);
+  const trainStripe=new THREE.Mesh(new THREE.BoxGeometry(2.53,.2,7.52),mat(0x168c9b));trainStripe.position.y=.72;train.add(trainStripe);
+  for(let z=-2.7;z<=2.7;z+=1.8){const win=new THREE.Mesh(new THREE.BoxGeometry(2.54,.55,1.25),mat(0x4d7584,.25));win.position.set(0,1.12,z);train.add(win)}
+  train.position.set(-13,.1,13);train.rotation.y=Math.PI/2;world.add(train);
+  transitModels=[bus,train];
+  // numbered destination markers on the 3D route
+  path.forEach((p,i)=>{const pin=new THREE.Mesh(new THREE.SphereGeometry(.42,14,12),mat(i===0?0x2c9a68:0xe85a3a));pin.position.set(p.x,.55,p.z);world.add(pin)});
   const labelCanvas=document.createElement("canvas");labelCanvas.width=512;labelCanvas.height=128;const ctx=labelCanvas.getContext("2d");ctx.fillStyle="#183344";ctx.font="bold 48px sans-serif";ctx.fillText("TAIPEI 101",18,78);const tex=new THREE.CanvasTexture(labelCanvas);const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true}));spr.position.set(0,34,0);spr.scale.set(12,3,1);world.add(spr);
   host.addEventListener("pointerdown",e=>{drag=true;px=e.clientX;py=e.clientY;host.setPointerCapture(e.pointerId)});
   host.addEventListener("pointerup",()=>drag=false);host.addEventListener("pointermove",e=>{if(!drag)return;rotY+=(e.clientX-px)*.008;rotX=Math.max(.2,Math.min(1.35,rotX+(e.clientY-py)*.006));px=e.clientX;py=e.clientY});
